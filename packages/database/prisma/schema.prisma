@@ -1,13 +1,92 @@
 // This is your Prisma schema file,
 // learn more about it in the docs: https://pris.ly/d/prisma-schema
 
-// Get a free hosted Postgres database in seconds: `npx create-db`
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
 
 generator client {
   provider = "prisma-client"
-  output   = "../generated/prisma"
+  output   = "../src/generated"
 }
 
 datasource db {
   provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum OrganizationRole {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+
+  firstName    String
+  lastName     String
+
+  avatarUrl    String?
+
+  isActive     Boolean  @default(true)
+
+  lastLoginAt  DateTime?
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  memberships  OrganizationMember[]
+
+  @@map("users")
+}
+
+model Organization {
+  id            String   @id @default(cuid())
+
+  name String @db.VarChar(120)
+  slug String @unique @db.VarChar(120)
+
+  logoUrl       String?
+
+  billingEmail String?
+
+  industry      String?
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  members       OrganizationMember[]
+
+
+  @@map("organizations")
+}
+
+model OrganizationMember {
+  id String @id @default(cuid())
+
+  role OrganizationRole @default(MEMBER)
+
+  joinedAt DateTime @default(now())
+
+  userId String
+
+  organizationId String
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, organizationId])
+
+  @@index([userId])
+
+  @@index([organizationId])
+
+  @@map("organization_members")
 }
